@@ -24,6 +24,7 @@ export type EditableTransaction = {
 };
 export type LoanContactSummary = { id:string; name:string; phone?:string|null; notes?:string|null; totalLentPkr:number; totalReturnedPkr:number; outstandingPkr:number; entryCount:number };
 export type LoanEntry = { id:string;entry_type:"lend"|"repayment";entry_date:string;original_amount:string;original_currency:"PKR"|"USD";amount_pkr:string;amount_usd:string;notes?:string|null;loan_contacts:{name:string};transactions:{accounts:{name:string}|null}|null };
+export type EditableLoanEntry={id:string;entry_type:"lend"|"repayment";entry_date:string;original_amount:string;original_currency:"PKR"|"USD";exchange_rate:string;notes?:string|null;contact_id:string;transaction_id:string;account_id:string};
 export type PeriodSummary={income:number;expenses:number;incomeCount:number;expenseCount:number;incomeMax:number;expenseMax:number;categories:Array<{name:string;value:number}>;taxGenerated:number;taxPaid:number;openTaxCount:number};
 export type TaxLiability={id:string;amount_pkr:string;amount_usd:string;tax_percentage:string;status:string;created_at:string;income_description:string;income_date:string;income_original_amount:string;income_original_currency:"PKR"|"USD";paid_pkr:string};
 export type TaxGroup={taxPercentage:string;outstandingPkr:number;liabilityCount:number};
@@ -124,6 +125,14 @@ export async function getLoanContacts(search?:string,pageValue?:number):Promise<
 
 export async function getLoanEntries(contactId?:string,pageValue?:number):Promise<PageResult<LoanEntry>>{
   const page=pageNumber(pageValue),from=(page-1)*PAGE_SIZE;let query=getSupabaseAdmin().from("loan_entries").select("id,entry_type,entry_date,original_amount,original_currency,amount_pkr,amount_usd,notes,loan_contacts(name),transactions(accounts(name))",{count:"exact"}).eq("profile_id",DEFAULT_PROFILE_ID).order("entry_date",{ascending:false}).order("created_at",{ascending:false}).range(from,from+PAGE_SIZE-1);if(contactId)query=query.eq("contact_id",contactId);const{data,error,count}=await query;if(error)throw error;return result(data as unknown as LoanEntry[],count??0,page);
+}
+
+export async function getLoanEntryForEdit(id?:string):Promise<EditableLoanEntry|null>{
+  if(!validUuid(id))return null;const{data,error}=await getSupabaseAdmin().from("loan_entries").select("id,entry_type,entry_date,original_amount,original_currency,exchange_rate,notes,contact_id,transaction_id,transactions(account_id)").eq("id",id!).eq("profile_id",DEFAULT_PROFILE_ID).maybeSingle();if(error)throw error;if(!data)return null;const relation=data.transactions as unknown as{account_id:string}|Array<{account_id:string}>|null;const transaction=Array.isArray(relation)?relation[0]:relation;if(!transaction)return null;return{...data,entry_type:data.entry_type as"lend"|"repayment",original_currency:data.original_currency as"PKR"|"USD",account_id:transaction.account_id} as EditableLoanEntry;
+}
+
+export async function getLoanContactOptions():Promise<LoanContactSummary[]>{
+  const{data,error}=await getSupabaseAdmin().from("loan_contact_balances").select("id,name,phone,notes,total_lent_pkr,total_returned_pkr,outstanding_pkr,entry_count").eq("profile_id",DEFAULT_PROFILE_ID).eq("is_archived",false).order("name");if(error)throw error;return(data??[]).map(contact=>({id:contact.id,name:contact.name,phone:contact.phone,notes:contact.notes,totalLentPkr:Number(contact.total_lent_pkr),totalReturnedPkr:Number(contact.total_returned_pkr),outstandingPkr:Number(contact.outstanding_pkr),entryCount:Number(contact.entry_count)}));
 }
 
 export async function getLoanSummary():Promise<LoanSummary>{const{data,error}=await getSupabaseAdmin().rpc("loan_financial_summary",{p_profile_id:DEFAULT_PROFILE_ID});if(error)throw error;const value=(data??{}) as Record<string,unknown>;return{totalLent:Number(value.totalLent??0),totalReturned:Number(value.totalReturned??0),outstanding:Number(value.outstanding??0),peopleWithBalance:Number(value.peopleWithBalance??0)}}

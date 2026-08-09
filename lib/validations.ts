@@ -59,6 +59,7 @@ export const taxPaymentSchema = z.object({ liabilityId: uuid, accountId: uuid, a
 export const combinedTaxPaymentSchema = z.object({ taxPercentage:z.coerce.number().min(0).max(100),accountId:uuid,amount:money,date,notes:z.string().max(500).optional() });
 
 export const loanEntrySchema = z.object({
+  entryId: uuid.optional(),
   entryType: z.enum(["lend", "repayment"]),
   contactId: uuid.optional(),
   personName: z.string().trim().max(120).optional().default(""),
