@@ -3,6 +3,7 @@ import { cache } from "react";
 import { DEFAULT_PROFILE_ID } from "@/lib/constants";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getUsdToPkrRate } from "@/lib/currency/server";
+import { decimal } from "@/lib/finance";
 
 export const PAGE_SIZE = 25;
 export type PageResult<T> = { items:T[]; count:number; page:number; pageSize:number; totalPages:number };
@@ -112,8 +113,8 @@ export async function getTaxData(pageValue?:number):Promise<PageResult<TaxLiabil
 }
 
 export async function getOpenTaxGroups():Promise<TaxGroup[]>{
-  const{data,error}=await getSupabaseAdmin().from("tax_liability_balances").select("tax_percentage,amount_pkr,paid_pkr").eq("profile_id",DEFAULT_PROFILE_ID).order("tax_percentage");if(error)throw error;
-  const groups=new Map<string,{outstandingPkr:number;liabilityCount:number}>();for(const row of data??[]){const due=Math.max(0,Number(row.amount_pkr)-Number(row.paid_pkr));if(due<=0.0001)continue;const rate=String(row.tax_percentage);const group=groups.get(rate)??{outstandingPkr:0,liabilityCount:0};group.outstandingPkr+=due;group.liabilityCount+=1;groups.set(rate,group)}
+  const db=getSupabaseAdmin();const[{data,error},{data:settings,error:settingsError}]=await Promise.all([db.from("tax_liability_balances").select("tax_percentage,amount_pkr,paid_pkr").eq("profile_id",DEFAULT_PROFILE_ID).order("tax_percentage"),db.from("app_settings").select("usd_to_pkr_rate").eq("profile_id",DEFAULT_PROFILE_ID).single()]);if(error)throw error;if(settingsError)throw settingsError;
+  const minimum=decimal(settings.usd_to_pkr_rate).mul("0.00005").plus("0.0001");const groups=new Map<string,{outstandingPkr:number;liabilityCount:number}>();for(const row of data??[]){const due=decimal(row.amount_pkr).minus(decimal(row.paid_pkr));if(due.lt(minimum))continue;const rate=String(row.tax_percentage);const group=groups.get(rate)??{outstandingPkr:0,liabilityCount:0};group.outstandingPkr+=due.toNumber();group.liabilityCount+=1;groups.set(rate,group)}
   return Array.from(groups,([taxPercentage,value])=>({taxPercentage,...value}));
 }
 
