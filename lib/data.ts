@@ -6,6 +6,7 @@ import { getUsdToPkrRate } from "@/lib/currency/server";
 import { decimal } from "@/lib/finance";
 
 export const PAGE_SIZE = 25;
+const SALARY_EXPENSE_CATEGORY = "Salary";
 export type PageResult<T> = { items:T[]; count:number; page:number; pageSize:number; totalPages:number };
 
 export type Settings = { app_name: string; default_currency: "PKR" | "USD"; usd_to_pkr_rate: string; tax_percentage: string; date_format: string; allow_negative_balances: boolean; theme: string };
@@ -34,6 +35,7 @@ function pageNumber(value?:number){return Number.isInteger(value)&&Number(value)
 function validUuid(value?:string){return Boolean(value&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value))}
 function result<T>(items:T[],count:number,page:number,pageSize=PAGE_SIZE):PageResult<T>{return{items,count,page,pageSize,totalPages:Math.max(1,Math.ceil(count/pageSize))}}
 function monthRange(month:string){const safe=/^\d{4}-\d{2}$/.test(month)?month:new Date().toISOString().slice(0,7);const start=`${safe}-01`;const end=new Date(`${start}T00:00:00Z`);end.setUTCMonth(end.getUTCMonth()+1);return{start,end:end.toISOString().slice(0,10)}}
+const getSalaryExpenseCategoryIds = cache(async()=>{const{data,error}=await getSupabaseAdmin().from("expense_categories").select("id").eq("profile_id",DEFAULT_PROFILE_ID).ilike("name",SALARY_EXPENSE_CATEGORY);if(error)throw error;return(data??[]).map(category=>category.id as string)});
 
 export const getSettings = cache(async () => {
   const { data, error } = await getSupabaseAdmin().from("app_settings").select("*").eq("profile_id", DEFAULT_PROFILE_ID).single();
@@ -92,16 +94,24 @@ export async function getTransactions(options: { type?: string; month?: string; 
   return data as unknown as Transaction[];
 }
 
-export async function getTransactionsPage(options:{type?:string;month?:string;search?:string;accountId?:string;page?:number;pageSize?:number}={}):Promise<PageResult<Transaction>>{
+export async function getTransactionsPage(options:{type?:string;month?:string;search?:string;accountId?:string;page?:number;pageSize?:number;includeSalaryExpenses?:boolean}={}):Promise<PageResult<Transaction>>{
   const page=pageNumber(options.page),pageSize=options.pageSize??PAGE_SIZE,from=(page-1)*pageSize,to=from+pageSize-1;
   let query=getSupabaseAdmin().from("transactions").select("id,type,transaction_date,original_amount,original_currency,amount_pkr,amount_usd,description,merchant,account_id,accounts(name),expense_categories(name),income_sources(name)",{count:"exact"}).eq("profile_id",DEFAULT_PROFILE_ID).is("deleted_at",null).order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).range(from,to);
   if(options.type)query=query.eq("type",options.type);if(validUuid(options.accountId))query=query.eq("account_id",options.accountId!);if(options.search){const search=options.search.replaceAll(",","");query=query.or(`description.ilike.%${search}%,merchant.ilike.%${search}%`)}if(options.month){const{start,end}=monthRange(options.month);query=query.gte("transaction_date",start).lt("transaction_date",end)}
+  if(options.type==="expense"&&options.includeSalaryExpenses===false){const ids=await getSalaryExpenseCategoryIds();if(ids.length)query=query.not("expense_category_id","in",`(${ids.join(",")})`)}
   const{data,error,count}=await query;if(error)throw error;return result(data as unknown as Transaction[],count??0,page,pageSize);
 }
 
-export async function getPeriodSummary(month:string):Promise<PeriodSummary>{
+export async function getPeriodSummary(month:string,options:{includeSalaryExpenses?:boolean}={}):Promise<PeriodSummary>{
   const{start,end}=monthRange(month);const{data,error}=await getSupabaseAdmin().rpc("period_financial_summary",{p_profile_id:DEFAULT_PROFILE_ID,p_start:start,p_end:end});if(error)throw error;
-  const value=(data??{}) as Record<string,unknown>;return{income:Number(value.income??0),expenses:Number(value.expenses??0),incomeCount:Number(value.incomeCount??0),expenseCount:Number(value.expenseCount??0),incomeMax:Number(value.incomeMax??0),expenseMax:Number(value.expenseMax??0),categories:(value.categories as Array<{name:string;value:number|string}>??[]).map(c=>({name:c.name,value:Number(c.value)})),taxGenerated:Number(value.taxGenerated??0),taxPaid:Number(value.taxPaid??0),openTaxCount:Number(value.openTaxCount??0)};
+  const value=(data??{}) as Record<string,unknown>;const summary={income:Number(value.income??0),expenses:Number(value.expenses??0),incomeCount:Number(value.incomeCount??0),expenseCount:Number(value.expenseCount??0),incomeMax:Number(value.incomeMax??0),expenseMax:Number(value.expenseMax??0),categories:(value.categories as Array<{name:string;value:number|string}>??[]).map(c=>({name:c.name,value:Number(c.value)})),taxGenerated:Number(value.taxGenerated??0),taxPaid:Number(value.taxPaid??0),openTaxCount:Number(value.openTaxCount??0)};
+  if(options.includeSalaryExpenses!==false)return summary;
+  const ids=await getSalaryExpenseCategoryIds();
+  let query=getSupabaseAdmin().from("transactions").select("amount_pkr,expense_categories(name)").eq("profile_id",DEFAULT_PROFILE_ID).eq("type","expense").is("deleted_at",null).gte("transaction_date",start).lt("transaction_date",end);
+  if(ids.length)query=query.not("expense_category_id","in",`(${ids.join(",")})`);
+  const{data:expenses,error:expenseError}=await query;if(expenseError)throw expenseError;
+  const categoryTotals=new Map<string,number>();let expenseTotal=0;let expenseMax=0;for(const row of expenses??[]){const amount=Number(row.amount_pkr??0);const relation=row.expense_categories as unknown as {name:string}|Array<{name:string}>|null;const category=Array.isArray(relation)?relation[0]:relation;const name=category?.name??"Other";expenseTotal+=amount;expenseMax=Math.max(expenseMax,amount);categoryTotals.set(name,(categoryTotals.get(name)??0)+amount)}
+  return{...summary,expenses:expenseTotal,expenseCount:expenses?.length??0,expenseMax,categories:Array.from(categoryTotals,([name,value])=>({name,value})).sort((a,b)=>b.value-a.value)};
 }
 
 export async function getDashboard(month: string) {
