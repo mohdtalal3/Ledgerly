@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { SESSION_COOKIE } from "@/lib/constants";
 
 const encoder = new TextEncoder();
-const lifetime = 60 * 60 * 24 * 14;
+const lifetime = 60 * 60 * 24 * 365;
 
 function secret() {
   const value = process.env.SESSION_SECRET;
@@ -23,9 +23,10 @@ export function verifyPin(candidate: string) {
 }
 
 export async function createSession() {
-  const token = await new SignJWT({ role: "owner" }).setProtectedHeader({ alg: "HS256" }).setSubject("owner").setIssuedAt().setExpirationTime(`${lifetime}s`).sign(secret());
-  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: lifetime });
+  return await new SignJWT({ role: "owner" }).setProtectedHeader({ alg: "HS256" }).setSubject("owner").setIssuedAt().setExpirationTime(`${lifetime}s`).sign(secret());
 }
+
+export const SESSION_COOKIE_OPTIONS = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: lifetime };
 
 export async function readSession() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
@@ -38,5 +39,3 @@ export async function requireSession() {
   if (!session) redirect("/login");
   return session;
 }
-
-export async function destroySession() { (await cookies()).delete(SESSION_COOKIE); }

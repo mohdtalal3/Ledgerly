@@ -4,8 +4,8 @@ import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Save } from "lucide-react";
 import { toast } from "sonner";
-import { saveTransaction, type ActionState } from "@/app/actions";
-import type { Account, Category, EditableTransaction, Settings, Source } from "@/lib/data";
+import { saveTransaction, type ActionState } from "@/lib/db/operations";
+import type { Account, Category, EditableTransaction, Settings, Source } from "@/lib/db/queries";
 
 const initial: ActionState = {};
 
@@ -17,6 +17,7 @@ export function TransactionForm({
   initialType = "expense",
   transaction,
   returnTo,
+  onSaved,
 }: {
   accounts: Account[];
   categories: Category[];
@@ -25,6 +26,7 @@ export function TransactionForm({
   initialType?: "income" | "expense";
   transaction?: EditableTransaction | null;
   returnTo?: string;
+  onSaved?: () => void;
 }) {
   const editing = Boolean(transaction);
   const [type, setType] = useState<"income" | "expense">(transaction?.type ?? initialType);
@@ -34,10 +36,14 @@ export function TransactionForm({
   useEffect(() => {
     if (state.ok) {
       toast.success(editing ? "Transaction updated" : "Transaction saved");
-      router.push(returnTo ?? (type === "income" ? "/income" : "/expenses"));
-      router.refresh();
+      if (onSaved) {
+        onSaved();
+      } else {
+        router.push(returnTo ?? (type === "income" ? "/income" : "/expenses"));
+        router.refresh();
+      }
     }
-  }, [state.ok, router, type, editing, returnTo]);
+  }, [state.ok, router, type, editing, returnTo, onSaved]);
 
   return <form action={action} className="card form-card form-grid two">
     {transaction && <input type="hidden" name="id" value={transaction.id} />}

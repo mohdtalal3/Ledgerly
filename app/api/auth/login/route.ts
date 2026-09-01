@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSession, verifyPin } from "@/lib/auth/session";
+import { createSession, verifyPin, SESSION_COOKIE_OPTIONS } from "@/lib/auth/session";
+import { SESSION_COOKIE } from "@/lib/constants";
 import { pinSchema } from "@/lib/validations";
 
 const attempts = new Map<string, { count: number; reset: number }>();
@@ -15,6 +16,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "That PIN is not correct." }, { status: 401 });
   }
   attempts.delete(ip);
-  await createSession();
-  return NextResponse.json({ ok: true });
+  const token = await createSession();
+  const res = NextResponse.json({ ok: true });
+  res.cookies.set(SESSION_COOKIE, token, SESSION_COOKIE_OPTIONS);
+  return res;
 }

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { destroySession } from "@/lib/auth/session";
+import { SESSION_COOKIE } from "@/lib/constants";
 
 export async function POST(request: Request) {
-  await destroySession();
-  return NextResponse.redirect(new URL("/login", request.url), 303);
+  const res = NextResponse.redirect(new URL("/login", request.url), 303);
+  res.cookies.delete(SESSION_COOKIE);
+  return res;
 }

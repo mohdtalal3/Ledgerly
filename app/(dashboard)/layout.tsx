@@ -1,3 +1,2 @@
-import {Navigation} from "@/components/navigation";import {requireSession} from "@/lib/auth/session";
-export const dynamic="force-dynamic";
-export default async function DashboardLayout({children}:{children:React.ReactNode}){await requireSession();return <div className="app-shell"><Navigation/><main className="main-content">{children}</main></div>}
+import{Suspense}from"react";import {Navigation} from "@/components/navigation";
+export default function DashboardLayout({children}:{children:React.ReactNode}){return <div className="app-shell"><Navigation/><main className="main-content"><Suspense>{children}</Suspense></main></div>}

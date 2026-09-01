@@ -4,8 +4,8 @@ import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDownLeft, ArrowUpRight, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
-import { saveLoanEntry, type ActionState } from "@/app/actions";
-import type { Account, EditableLoanEntry, LoanContactSummary, Settings } from "@/lib/data";
+import { saveLoanEntry, type ActionState } from "@/lib/db/operations";
+import type { Account, EditableLoanEntry, LoanContactSummary, Settings } from "@/lib/db/queries";
 
 export function LoanForm({accounts,contacts,settings,entry}:{accounts:Account[];contacts:LoanContactSummary[];settings:Settings;entry?:EditableLoanEntry|null}){
   const editing=Boolean(entry);const[state,action,pending]=useActionState(saveLoanEntry,{} as ActionState);const[type,setType]=useState<"lend"|"repayment">(entry?.entry_type??"lend");const[contactId,setContactId]=useState(entry?.contact_id??"");const router=useRouter();

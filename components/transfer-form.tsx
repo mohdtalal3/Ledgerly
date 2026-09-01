@@ -4,8 +4,8 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
-import { saveTransfer, type ActionState } from "@/app/actions";
-import type { Account, Settings } from "@/lib/data";
+import { saveTransfer, type ActionState } from "@/lib/db/operations";
+import type { Account, Settings } from "@/lib/db/queries";
 
 export function TransferForm({ accounts, settings }: { accounts: Account[]; settings: Settings }) {
   const [state, action, pending] = useActionState(saveTransfer, {} as ActionState);
