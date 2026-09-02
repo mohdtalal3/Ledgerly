@@ -7,9 +7,9 @@ import { toast } from "sonner";
 import { saveLoanEntry, type ActionState } from "@/lib/db/operations";
 import type { Account, EditableLoanEntry, LoanContactSummary, Settings } from "@/lib/db/queries";
 
-export function LoanForm({accounts,contacts,settings,entry}:{accounts:Account[];contacts:LoanContactSummary[];settings:Settings;entry?:EditableLoanEntry|null}){
+export function LoanForm({accounts,contacts,settings,entry,onSaved}:{accounts:Account[];contacts:LoanContactSummary[];settings:Settings;entry?:EditableLoanEntry|null;onSaved?:()=>void}){
   const editing=Boolean(entry);const[state,action,pending]=useActionState(saveLoanEntry,{} as ActionState);const[type,setType]=useState<"lend"|"repayment">(entry?.entry_type??"lend");const[contactId,setContactId]=useState(entry?.contact_id??"");const router=useRouter();
-  useEffect(()=>{if(state.ok){toast.success(editing?"Loan entry updated":type==="lend"?"Loan recorded":"Repayment recorded");if(editing)router.push(contactId?`/loans?person=${contactId}`:"/loans");router.refresh()}},[state.ok,type,editing,contactId,router]);
+  useEffect(()=>{if(state.ok){toast.success(editing?"Loan entry updated":type==="lend"?"Loan recorded":"Repayment recorded");if(onSaved)onSaved();else{if(editing)router.push(contactId?`/loans?person=${contactId}`:"/loans");router.refresh();}}},[state.ok,type,editing,contactId,router,onSaved]);
   return <form action={action} className="card form-card form-grid two">
     {entry ? <input type="hidden" name="entryId" value={entry.id}/> : null}
     <div className="field span-2"><label>ENTRY TYPE</label>{editing?<><input type="hidden" name="entryType" value={type}/><select value={type} disabled><option value="lend">I gave money</option><option value="repayment">Money was returned</option></select></>:<select name="entryType" value={type} onChange={event=>setType(event.target.value as "lend"|"repayment")}><option value="lend">I gave money</option><option value="repayment">Money was returned</option></select>}</div>

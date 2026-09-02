@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { saveTransfer, type ActionState } from "@/lib/db/operations";
 import type { Account, Settings } from "@/lib/db/queries";
 
-export function TransferForm({ accounts, settings }: { accounts: Account[]; settings: Settings }) {
+export function TransferForm({ accounts, settings, onSaved }: { accounts: Account[]; settings: Settings; onSaved?: () => void }) {
   const [state, action, pending] = useActionState(saveTransfer, {} as ActionState);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState(settings.default_currency);
@@ -27,9 +27,10 @@ export function TransferForm({ accounts, settings }: { accounts: Account[]; sett
   useEffect(() => {
     if (state.ok) {
       toast.success("Transfer recorded");
-      router.refresh();
+      if (onSaved) onSaved();
+      else router.refresh();
     }
-  }, [state.ok, router]);
+  }, [state.ok, router, onSaved]);
 
   return <form action={action} className="card form-card form-grid two">
     <div className="field"><label>FROM ACCOUNT</label><select name="fromAccountId" required defaultValue=""><option value="" disabled>Select source</option>{accounts.map(a => <option value={a.id} key={a.id}>{a.name} · {a.current_balance} {a.default_currency}</option>)}</select></div>

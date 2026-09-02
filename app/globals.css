@@ -26,7 +26,9 @@
 .bottom-sheet .form-grid{gap:10px}
 .bottom-sheet .form-grid.two{grid-template-columns:1fr 1fr !important}
 .bottom-sheet .form-grid.two .span-2{grid-column:span 2 !important}
+.bottom-sheet .field{min-width:0}
 .bottom-sheet .field input,.bottom-sheet .field select,.bottom-sheet .field textarea{min-height:48px;font-size:16px;border-radius:12px;padding:10px 12px}
+.bottom-sheet .field input[type="date"]{width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none}
 .bottom-sheet .field label{font-size:11px}
 .bottom-sheet .btn.primary{min-height:50px;font-size:16px}
 .bottom-sheet .check{padding:12px 0;font-size:15px}
