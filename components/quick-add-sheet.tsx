@@ -7,7 +7,7 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { TransactionForm } from "@/components/transaction-form";
 import { getAccounts, getCategories, getSettings, getSources } from "@/lib/db/queries";
 
-export function QuickAddSheet({ type = "expense" }: { type?: "income" | "expense" }) {
+export function QuickAddSheet({ type = "expense", navStyle = false }: { type?: "income" | "expense"; navStyle?: boolean }) {
   const [open, setOpen] = useState(false);
   const accounts = useLiveQuery(() => getAccounts(), []);
   const categories = useLiveQuery(() => getCategories(), []);
@@ -16,9 +16,16 @@ export function QuickAddSheet({ type = "expense" }: { type?: "income" | "expense
 
   return (
     <>
-      <button className="btn primary icon" onClick={() => setOpen(true)} aria-label={`Add ${type}`}>
-        <Plus />
-      </button>
+      {navStyle ? (
+        <button className="nav-item nav-add" onClick={() => setOpen(true)} aria-label={`Add ${type}`}>
+          <span><Plus size={25} /></span>
+          <span>Add</span>
+        </button>
+      ) : (
+        <button className="btn primary icon" onClick={() => setOpen(true)} aria-label={`Add ${type}`}>
+          <Plus />
+        </button>
+      )}
       <BottomSheet open={open} onClose={() => setOpen(false)} title={type === "income" ? "Add income" : "Add expense"}>
         {accounts && categories && sources && settings ? (
           <TransactionForm
