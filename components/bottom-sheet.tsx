@@ -33,6 +33,7 @@ export function BottomSheet({
     <>
       <div className="sheet-backdrop" onClick={onClose} />
       <div className="bottom-sheet">
+        <div className="bottom-sheet-handle" />
         <div className="bottom-sheet-header">
           <h2>{title}</h2>
           <button className="btn icon" onClick={onClose} aria-label="Close">

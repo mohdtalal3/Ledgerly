@@ -19,11 +19,25 @@
 
 .sheet-backdrop{position:fixed;inset:0;z-index:48;background:rgba(4,12,8,.52);backdrop-filter:blur(3px);animation:fadeIn .2s ease}
 .bottom-sheet{position:fixed;z-index:49;left:0;right:0;bottom:0;max-height:90dvh;overflow-y:auto;background:var(--surface);border-top-left-radius:26px;border-top-right-radius:26px;box-shadow:0 -8px 40px rgba(0,0,0,.18);padding:0;animation:slideUp .28s cubic-bezier(.32,.72,0,1);padding-bottom:env(safe-area-inset-bottom)}
-.bottom-sheet-header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;background:var(--surface);border-bottom:1px solid var(--line);z-index:1}
+.bottom-sheet-header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:20px 20px 12px;background:var(--surface);border-bottom:1px solid var(--line);z-index:1}
 .bottom-sheet-header h2{margin:0;font-size:18px}
 .bottom-sheet-body{padding:16px 20px 20px}
 .bottom-sheet .form-card{border:0;box-shadow:none;padding:0;background:transparent}
-.bottom-sheet .form-grid{gap:12px}
+.bottom-sheet .form-grid{gap:10px}
+.bottom-sheet .form-grid.two{grid-template-columns:1fr 1fr}
+.bottom-sheet .form-grid.two .span-2{grid-column:span 2}
+.bottom-sheet .field input,.bottom-sheet .field select,.bottom-sheet .field textarea{min-height:48px;font-size:16px;border-radius:12px;padding:10px 12px}
+.bottom-sheet .field label{font-size:11px}
+.bottom-sheet .btn.primary{min-height:50px;font-size:16px}
+.bottom-sheet .check{padding:12px 0;font-size:15px}
+.bottom-sheet-handle{width:36px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 0;padding:0;position:absolute;top:8px;left:50%;transform:translateX(-50%)}
+.type-toggle{display:flex;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.type-toggle button{flex:1;min-height:50px;border:0;background:var(--bg);color:var(--muted);font-weight:750;font-size:15px;cursor:pointer;transition:all .15s}
+.type-toggle button.active{background:var(--accent);color:white}
+.type-toggle button:first-child{border-right:1px solid var(--line)}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
-@media(min-width:800px){.bottom-sheet{left:50%;right:auto;width:560px;transform:translateX(-50%);border-radius:26px 26px 0 0;bottom:0}}
+@media(min-width:800px){.bottom-sheet{left:50%;right:auto;width:560px;transform:translateX(-50%);border-radius:26px 26px 0 0;bottom:0}
+.bottom-sheet .form-grid.two{grid-template-columns:1fr 1fr}
+.bottom-sheet .form-grid.two .span-2{grid-column:span 2}
+.bottom-sheet-handle{display:none}}
