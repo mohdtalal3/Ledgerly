@@ -189,10 +189,10 @@ export const SYNCABLE_TABLES: SyncableTable[] = [
   "accounts",
   "expense_categories",
   "income_sources",
+  "transfers",
+  "transactions",
   "loan_contacts",
   "loan_entries",
-  "transactions",
-  "transfers",
   "tax_liabilities",
   "tax_payments",
 ];

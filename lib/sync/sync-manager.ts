@@ -87,11 +87,13 @@ async function collectPushes() {
   return { pushes, snapshots };
 }
 
-async function markPushed(snapshots: Map<string, { local_updated_at: string }>) {
+async function markPushed(snapshots: Map<string, { local_updated_at: string }>, applied: Set<string>) {
   for (const name of SYNCABLE_TABLES) {
     const rows = await tableFor(name).where("sync_status").equals("pending").toArray();
     for (const row of rows) {
       const key = row[KEYS[name] as keyof AnyRow] as unknown as string;
+      const tag = `${name}:${key}`;
+      if (!applied.has(tag) && !applied.has(`${tag}:deleted`)) continue;
       const captured = snapshots.get(`${name}:${key}`);
       if (!captured) continue;
       if ((row as { local_updated_at?: string }).local_updated_at !== captured.local_updated_at) continue;
@@ -149,15 +151,17 @@ async function runSync(): Promise<void> {
     scheduleRetry();
     return;
   }
-  const payload = (await response.json()) as { serverTime: string; pulls: Partial<Record<SyncableTable, Record<string, unknown>[]>> };
+  const payload = (await response.json()) as { serverTime: string; pulls: Partial<Record<SyncableTable, Record<string, unknown>[]>>; applied: string[]; failures: Array<{ table: string; id: string; error: string }> };
+  const appliedSet = new Set(payload.applied ?? []);
   await db.transaction("rw", [...SYNCABLE_TABLES.map((name) => db.table(name)), db.sync_meta], async () => {
-    await markPushed(snapshots);
+    await markPushed(snapshots, appliedSet);
     await applyPulls(payload.pulls);
     await setSyncMeta(LAST_SYNCED_AT, payload.serverTime);
     await setSyncMeta(HYDRATED, "1");
   });
   retryDelay = 5_000;
-  setState({ phase: "synced", pending: await countPending(), lastError: undefined });
+  const failureCount = payload.failures?.length ?? 0;
+  setState({ phase: failureCount > 0 ? "error" : "synced", pending: await countPending(), lastError: failureCount > 0 ? `${failureCount} change(s) failed to sync` : undefined });
 }
 
 function scheduleRetry() {
