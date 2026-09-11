@@ -31,7 +31,7 @@ export class LedgerlyDatabase extends Dexie {
 
   constructor() {
     super("ledgerly");
-    this.version(1).stores({
+    this.version(2).stores({
       app_settings: "profile_id, sync_status",
       accounts: "id, sync_status, is_archived, name",
       expense_categories: "id, sync_status, is_archived, name",

@@ -66,7 +66,7 @@ export async function saveTransaction(_: ActionState, form: FormData): Promise<A
     return { error: error instanceof Error ? error.message : "Check the amounts" };
   }
   try {
-    await db.transaction("rw", [db.transactions, db.tax_liabilities, db.tax_payments], async () => {
+    await db.transaction("rw", [db.transactions, db.tax_liabilities, db.tax_payments, db.app_settings], async () => {
       if (value.id) {
         const existing = await db.transactions.get(value.id!);
         if (!existing || existing.deleted_at) throw new Error("Transaction not found");
