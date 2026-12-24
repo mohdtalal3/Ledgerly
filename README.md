@@ -144,3 +144,24 @@ No persistent filesystem, background server, paid currency API, or custom long-r
 - The service worker is disabled in development; test PWA features with a production build.
 
 See [`MEMORY.md`](MEMORY.md) for implementation invariants and continuation guidance.
+
+## Personal WhatsApp worker
+
+Run one instance on a trusted always-on computer with Node 22.12+ and persistent storage. Baileys is unofficial and WhatsApp may restrict the linked account. Use a dedicated spare account. Keep the QR, .whatsapp session folder, service role and API key private. Do not run in Vercel functions.
+
+1. Run supabase/whatsapp.sql followed by supabase/whatsapp-actions.sql in the Supabase SQL editor on the existing Ledgerly database. These add the service-role-only transaction and reporting functions.
+2. From the repository root run `npm ci` and `npm ci --prefix whatsapp`. The worker uses the same Supabase URL and service role as Ledgerly.
+3. Set WHATSAPP_OWNER in .env or .env.local to the comma-separated personal numbers allowed to message the bot (e.g. `12025550101,12025550102`). Both write to the same ledger without sender labels. Exclude the spare number. Set OPEN_ROUTER there and optionally WHATSAPP_DEFAULT_ACCOUNT to an exact active account name (default Cash). OPENROUTER_MODEL defaults to z-ai/glm-5.3-flash.
+4. Run `npm run whatsapp` from the root. On the spare phone open WhatsApp → Linked devices → Link a device and scan the terminal QR. Keep the process running. To revoke, unlink from the spare phone. Move the old .whatsapp folder aside before pairing again.
+5. From either personal phone send `list` to the spare number. Then send one entry like `500 ka lunch HBL se` or `Received $200 freelancing Payoneer`. Check the reply and sync Ledgerly. Edit or delete mistakes in the app.
+
+Authorized message text (except local help/list commands) and active account, category and source names go to OpenRouter and its selected model provider. Ordinary expense and income entries save immediately. The model can make mistakes. Include the account, numeric amount and currency for clarity. Dates use Karachi time. The database uses the saved exchange rate and tax settings. Income defaults to taxable unless explicitly exempt. Borrowing, transfers with fees, voice notes, pictures and chat edits are unsupported. Only incoming notifications are handled. History is skipped and downtime may miss messages. If a reply is missing, check Ledgerly before resending. A manually resent message has a new ID.
+
+Run `npx tsc -p whatsapp` and `npm test` to check the worker.
+
+
+### Shared WhatsApp reports and confirmations
+
+Every authorized number can read the shared ledger. Send `balance`, `HBL balance`, `loans`, `tax`, `summary`, or `recent` for local queries that bypass OpenRouter. Summary defaults to the current month. Recent shows the last eight entries. Balances use active accounts and the saved exchange rate. Reports reflect synced data. Ask in English or Roman Urdu for filters, e.g. “last month food per kitna kharcha hua?” Only the question, catalog names, date and default currency are used for AI parsing. Ledgerly calculates the reply.
+
+Try “Transferred 5000 from HBL to Cash”, “Ali ko 2000 udhar diye Cash se”, “Ali returned 500 to HBL” or “Paid 1000 tax from HBL at 5%”. Confirm the preview by replying with the exact `confirm 123456` code shown, or send `cancel`. Each sender has one pending draft. It expires after five minutes, a replacement draft or a restart. Transfers require both accounts. Tax payments are PKR, oldest outstanding liability first within the indicated percentage (defaults to the configured rate). These commands record completed events only. They never initiate external payments.

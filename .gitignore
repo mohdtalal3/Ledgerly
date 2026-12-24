@@ -9,3 +9,7 @@ coverage
 MEMORY.md
 public/sw.js
 public/swe-worker-*.js
+.whatsapp/
+
+.env.*
+!.env.example
