@@ -1,4 +1,3 @@
-import { randomInt } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { DEFAULT_PROFILE_ID } from "../lib/constants";
@@ -14,7 +13,7 @@ export const help = [
   "Paid 1000 tax from HBL at 5%",
   "Ask: balance · HBL balance · loans · tax · summary · recent · list",
   "Try: How much did I spend on food last month?",
-  "Transfers (no fee), loans and tax require confirmation. Records only — no money moves.",
+  "Valid entries save immediately in Ledgerly. No money moves.",
 ].join("\n");
 
 export const reports = [
@@ -299,36 +298,13 @@ export function prepare(
     },
   };
 }
-type Draft = NonNullable<ReturnType<typeof prepare>>;
-export class Confirmations {
-  private pending = new Map<
-    string,
-    { code: string; expires: number; draft: Draft }
-  >();
-  offer(sender: string, draft: Draft) {
-    const code = String(randomInt(100000, 1000000));
-    this.pending.set(sender, { code, draft, expires: Date.now() + 300000 });
-    return (
-      draft.description +
-      "\nRecord this in Ledgerly? Reply confirm " +
-      code +
-      " within 5 minutes or cancel."
-    );
-  }
-  take(sender: string, text: string) {
-    const current = this.pending.get(sender);
-    if (
-      !current ||
-      !match(text, "confirm " + current.code) ||
-      current.expires <= Date.now()
-    )
-      return;
-    this.pending.delete(sender);
-    return current.draft;
-  }
-  cancel(sender: string) {
-    this.pending.delete(sender);
-  }
+
+export async function saveAction(
+  db: SupabaseClient,
+  action: NonNullable<ReturnType<typeof prepare>>,
+) {
+  const { data } = await db.rpc("whatsapp_action", action.args).throwOnError();
+  return data === "saved" ? "Saved " + action.description : String(data);
 }
 
 // Calendar boundaries and defaults should not depend on the model doing arithmetic.

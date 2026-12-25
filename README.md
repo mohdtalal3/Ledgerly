@@ -160,8 +160,8 @@ Authorized message text (except local help/list commands) and active account, ca
 Run `npx tsc -p whatsapp` and `npm test` to check the worker.
 
 
-### Shared WhatsApp reports and confirmations
+### Shared WhatsApp reports and entries
 
 Every authorized number can read the shared ledger. Send `balance`, `HBL balance`, `loans`, `tax`, `summary`, or `recent` for local queries that bypass OpenRouter. Summary defaults to the current month. Recent shows the last eight entries. Balances use active accounts and the saved exchange rate. Reports reflect synced data. Ask in English or Roman Urdu for filters, e.g. “last month food per kitna kharcha hua?” Only the question, catalog names, date and default currency are used for AI parsing. Ledgerly calculates the reply.
 
-Try “Transferred 5000 from HBL to Cash”, “Ali ko 2000 udhar diye Cash se”, “Ali returned 500 to HBL” or “Paid 1000 tax from HBL at 5%”. Confirm the preview by replying with the exact `confirm 123456` code shown, or send `cancel`. Each sender has one pending draft. It expires after five minutes, a replacement draft or a restart. Transfers require both accounts. Tax payments are PKR, oldest outstanding liability first within the indicated percentage (defaults to the configured rate). These commands record completed events only. They never initiate external payments.
+Try “Transferred 5000 from HBL to Cash”, “Ali ko 2000 udhar diye Cash se”, “Ali returned 500 to HBL” or “Paid 1000 tax from HBL at 5%”. Valid entries save immediately and the bot replies with the result. Transfers require both accounts. Tax payments are PKR, oldest outstanding liability first within the indicated percentage (defaults to the configured rate). These commands record completed events only. They never initiate external payments.

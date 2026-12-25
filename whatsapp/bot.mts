@@ -1,7 +1,7 @@
 import {
   normalize,
   help,
-  Confirmations,
+  saveAction,
   shortcut,
   report,
   prepare,
@@ -32,7 +32,6 @@ const db = createClient(
     auth: { persistSession: false, autoRefreshToken: false },
   },
 );
-const confirmations = new Confirmations();
 async function choices(table: string) {
   const { data } = await db
     .from(table)
@@ -45,16 +44,6 @@ async function choices(table: string) {
 
 async function handle(sender: string, text: string, id: string, time: number) {
   if (text.length > 500 || /^help$/i.test(text)) return help;
-  if (/^cancel$/i.test(text)) {
-    confirmations.cancel(sender);
-    return "Draft cleared.";
-  }
-  if (/^confirm\b/i.test(text)) {
-    const draft = confirmations.take(sender, text);
-    if (!draft) return "No matching active confirmation. Nothing saved.";
-    const { data } = await db.rpc("whatsapp_action", draft.args).throwOnError();
-    return data === "saved" ? "Saved " + draft.description : String(data);
-  }
   const [accounts, expense, income, settings] = await Promise.all([
     choices("accounts"),
     choices("expense_categories"),
@@ -101,7 +90,7 @@ async function handle(sender: string, text: string, id: string, time: number) {
     )
   )
     return "No matching report. Nothing saved. " + help;
-  const draft = prepare(
+  const action = prepare(
     raw,
     catalog,
     today,
@@ -110,7 +99,7 @@ async function handle(sender: string, text: string, id: string, time: number) {
     messageId(sender, id),
     Number(settings.data.tax_percentage),
   );
-  if (draft) return confirmations.offer(sender, draft);
+  if (action) return saveAction(db, action);
   if (
     /\b(transfer(?:red)?|loans?|lend|lent|udhar|qarz|repayment|tax payment|paid tax)\b/i.test(
       text,

@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { normalize, shortcut, prepare, Confirmations } from "./assistant";
+import { normalize, shortcut, prepare, saveAction } from "./assistant";
 const catalog = {
   accounts: [
     { id: "1", name: "Cash" },
@@ -38,25 +38,23 @@ test("account shortcuts and calendar boundaries", () => {
     ),
   ).toMatchObject({ account: "HBL", currency: "PKR" });
 });
-test("confirmation is private, expires and works once", () => {
-  const c = new Confirmations(),
-    draft = make()!;
-  const offer = () => c.offer("A", draft).match(/confirm \d+/)![0];
-  const code = offer();
-  expect(c.take("B", code)).toBeUndefined();
-  expect(c.take("A", code)).toBe(draft);
-  expect(c.take("A", code)).toBeUndefined();
-  const next = offer();
-  c.cancel("A");
-  expect(c.take("A", next)).toBeUndefined();
-  vi.useFakeTimers();
-  try {
-    const expired = offer();
-    vi.advanceTimersByTime(300001);
-    expect(c.take("A", expired)).toBeUndefined();
-  } finally {
-    vi.useRealTimers();
-  }
+test("saves a valid transfer immediately using the original message ID", async () => {
+  const rpc = vi.fn(() => ({ throwOnError: async () => ({ data: "saved" }) }));
+  const action = make()!;
+  const reply = await saveAction(
+    { rpc } as unknown as Parameters<typeof saveAction>[0],
+    action,
+  );
+  expect(rpc).toHaveBeenCalledExactlyOnceWith(
+    "whatsapp_action",
+    expect.objectContaining({
+      p_id: "msg",
+      p_kind: "transfer",
+      p_account: "1",
+      p_target: "2",
+    }),
+  );
+  expect(reply).toBe("Saved " + action.description);
 });
 test("reject invalid movements, fees, invented amounts and missing contacts", () => {
   expect(make({ destination: "Cash" })).toBeUndefined();
