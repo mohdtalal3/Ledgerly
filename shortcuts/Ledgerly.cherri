@@ -1,0 +1,56 @@
+#include 'actions/text'
+#include 'actions/documents'
+#include 'actions/calendar'
+#include 'actions/web'
+#question secret "Paste your private Ledgerly Shortcut token" ""
+const token = text(secret)
+const path = "Ledgerly-Pending.txt"
+const ask = prompt("Expense, income or question? Type sync to retry, or start with offline to save for later.", "Text", "", false)
+const input = trimWhitespace(ask)
+if !input {
+    stop()
+}
+const existing = getFile(path, nil, false)
+@queue = "Ledgerly"
+if existing {
+    const contents = getText(existing)
+    @queue = trimWhitespace(contents)
+}
+const command = lowercase(input)
+if command != "sync" {
+    const entry = replaceText("^offline +", "", input, false, true)
+    const stamp = formatDate(CurrentDate, "Custom", "yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
+    const nonce = randomNumber(10000000, 99999999)
+    const encoded = urlEncode(entry)
+    @queue = "{@queue}\n{stamp}|{nonce}|{encoded}"
+    saveFile(path, @queue, true)
+    if command beginsWith "offline " {
+        show("Saved to the queue. Run Ledgerly and enter sync when online.")
+        stop()
+    }
+    showNotification("Queued on this device. If the connection fails, enter sync next time.", "Ledgerly", false)
+}
+const lines = splitText(@queue)
+@results = ""
+for line in lines {
+    if line contains "|" {
+        const response = jsonRequest("https://ledgerly-woad.vercel.app/api/shortcut", "POST", {"entry":"{line}"}, {"Authorization":"Bearer {token}"})
+        const data = getDictionary(response)
+        const reply = getValue(data, "reply")
+        const receiptValue = getValue(data, "receipt")
+        const receipt = text("{receiptValue}")
+        if receipt != "processed" {
+            show("{@results}\n{reply}\nPending entries kept. Retry with sync.")
+            stop()
+        }
+        @results = "{@results}\n{reply}"
+        const rest = replaceText("{line}", "", @queue)
+        @queue = trimWhitespace(rest)
+        saveFile(path, @queue, true)
+    }
+}
+if @results {
+    show("{@results}")
+} else {
+    show("No pending entries.")
+}

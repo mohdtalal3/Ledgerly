@@ -13,3 +13,6 @@ public/swe-worker-*.js
 
 .env.*
 !.env.example
+
+shortcuts/*_unsigned.shortcut
+shortcuts/*.shortcut
